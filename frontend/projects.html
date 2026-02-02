@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"/><title>Projects</title></head>
+<body>
+  <h2>Projects</h2>
+  <button onclick="logout()">Logout</button>
+
+  <h3>Create project</h3>
+  <input id="name" placeholder="project name"/>
+  <button onclick="createProject()">Create</button>
+
+  <h3>My projects</h3>
+  <ul id="list"></ul>
+
+  <pre id="out"></pre>
+
+<script>
+const API = "http://127.0.0.1:8000";
+function token(){ return localStorage.getItem("token"); }
+function authHeaders(){
+  const t = token();
+  if(!t) location.href="login.html";
+  return {"Content-Type":"application/json", "Authorization":"Bearer "+t};
+}
+function show(x){ document.getElementById("out").textContent = x; }
+
+function logout(){
+  localStorage.removeItem("token");
+  location.href="login.html";
+}
+
+async function loadProjects(){
+  const r = await fetch(API + "/api/projects", { headers: authHeaders() });
+  const data = await r.json();
+  if(!r.ok){ show(JSON.stringify(data,null,2)); return; }
+
+  const ul = document.getElementById("list");
+  ul.innerHTML = "";
+  data.forEach(p=>{
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <b>${p.name}</b> (${p._id})
+      <button onclick="openTasks('${p._id}')">Tasks</button>
+      <button onclick="openAnalytics('${p._id}')">Analytics</button>
+    `;
+    ul.appendChild(li);
+  });
+}
+
+function openTasks(projectId){
+  location.href = "tasks.html?projectId=" + encodeURIComponent(projectId);
+}
+function openAnalytics(projectId){
+  location.href = "analytics.html?projectId=" + encodeURIComponent(projectId);
+}
+
+async function createProject(){
+  const body = { name: document.getElementById("name").value };
+  const r = await fetch(API + "/api/projects", {
+    method:"POST",
+    headers: authHeaders(),
+    body: JSON.stringify(body)
+  });
+  const data = await r.json();
+  if(!r.ok){ show(JSON.stringify(data,null,2)); return; }
+  document.getElementById("name").value = "";
+  loadProjects();
+}
+
+loadProjects();
+</script>
+</body>
+</html>

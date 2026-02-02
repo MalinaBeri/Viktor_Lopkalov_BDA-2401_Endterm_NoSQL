@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"/><title>Analytics</title></head>
+<body>
+  <h2>Analytics</h2>
+  <a href="projects.html">Back</a>
+
+  <pre id="out"></pre>
+
+<script>
+const API = "http://127.0.0.1:8000";
+function token(){ return localStorage.getItem("token"); }
+function authHeaders(){
+  const t = token();
+  if(!t) location.href="login.html";
+  return {"Authorization":"Bearer "+t};
+}
+
+const params = new URLSearchParams(location.search);
+const projectId = params.get("projectId");
+
+async function load(){
+  const r = await fetch(API + `/api/projects/${projectId}/analytics`, { headers: authHeaders() });
+  const data = await r.json();
+  document.getElementById("out").textContent = JSON.stringify(data, null, 2);
+}
+load();
+</script>
+</body>
+</html>

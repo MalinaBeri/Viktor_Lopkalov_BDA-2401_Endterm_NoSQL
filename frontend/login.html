@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Login</title>
+</head>
+<body>
+  <h2>Login V2</h2>
+
+  <input id="email" placeholder="email" />
+  <input id="password" placeholder="password" type="password" />
+  <button onclick="login()">Login</button>
+
+  <h2>Register</h2>
+  <input id="r_name" placeholder="name" />
+  <input id="r_email" placeholder="email" />
+  <input id="r_password" placeholder="password" type="password" />
+  <button onclick="register()">Register</button>
+
+  <pre id="out"></pre>
+
+<script>
+const API = "http://127.0.0.1:8000";
+
+function show(x){ document.getElementById("out").textContent = x; }
+
+async function login(){
+  const body = {
+    email: document.getElementById("email").value,
+    password: document.getElementById("password").value
+  };
+  const r = await fetch(API + "/api/auth/login", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify(body)
+  });
+  const data = await r.json();
+  if(!r.ok){ show(JSON.stringify(data,null,2)); return; }
+  localStorage.setItem("token", data.access_token);
+  location.href = "projects.html";
+}
+
+async function register(){
+  alert("register clicked");
+
+  try {
+    const body = {
+      name: document.getElementById("r_name").value,
+      email: document.getElementById("r_email").value,
+      password: document.getElementById("r_password").value
+    };
+
+    const r = await fetch(API + "/api/auth/register", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify(body)
+    });
+
+    const text = await r.text(); // читаем как текст, чтобы не падать на json
+    show("REGISTER status=" + r.status + "\n" + text);
+
+    if(!r.ok) return;
+
+    const data = JSON.parse(text);
+    localStorage.setItem("token", data.access_token);
+    location.href = "projects.html";
+
+  } catch (e) {
+    show("REGISTER ERROR:\n" + e);
+  }
+}
+
+
+</script>
+</body>
+</html>

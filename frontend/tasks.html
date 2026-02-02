@@ -1,0 +1,82 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"/><title>Tasks</title></head>
+<body>
+  <h2>Tasks</h2>
+  <a href="projects.html">Back</a>
+
+  <h3>Create task</h3>
+  <input id="title" placeholder="title"/>
+  <input id="desc" placeholder="description"/>
+  <button onclick="createTask()">Create</button>
+
+  <h3>Task list</h3>
+  <ul id="list"></ul>
+
+  <pre id="out"></pre>
+
+<script>
+const API = "http://127.0.0.1:8000";
+function token(){ return localStorage.getItem("token"); }
+function authHeaders(){
+  const t = token();
+  if(!t) location.href="login.html";
+  return {"Content-Type":"application/json", "Authorization":"Bearer "+t};
+}
+function show(x){ document.getElementById("out").textContent = x; }
+
+const params = new URLSearchParams(location.search);
+const projectId = params.get("projectId");
+if(!projectId) { show("No projectId"); }
+
+async function loadTasks(){
+  const r = await fetch(API + `/api/projects/${projectId}/tasks`, { headers: authHeaders() });
+  const data = await r.json();
+  if(!r.ok){ show(JSON.stringify(data,null,2)); return; }
+
+  const ul = document.getElementById("list");
+  ul.innerHTML = "";
+  data.forEach(t=>{
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <b>${t.title}</b> | status: ${t.status} | id: ${t._id}
+      <button onclick="setStatus('${t._id}','todo')">todo</button>
+      <button onclick="setStatus('${t._id}','in_progress')">in_progress</button>
+      <button onclick="setStatus('${t._id}','done')">done</button>
+    `;
+    ul.appendChild(li);
+  });
+}
+
+async function createTask(){
+  const body = {
+    title: document.getElementById("title").value,
+    description: document.getElementById("desc").value
+  };
+  const r = await fetch(API + `/api/projects/${projectId}/tasks`, {
+    method:"POST",
+    headers: authHeaders(),
+    body: JSON.stringify(body)
+  });
+  const data = await r.json();
+  if(!r.ok){ show(JSON.stringify(data,null,2)); return; }
+  document.getElementById("title").value="";
+  document.getElementById("desc").value="";
+  loadTasks();
+}
+
+async function setStatus(taskId, status){
+  const r = await fetch(API + `/api/tasks/${taskId}`, {
+    method:"PATCH",
+    headers: authHeaders(),
+    body: JSON.stringify({status})
+  });
+  const data = await r.json();
+  if(!r.ok){ show(JSON.stringify(data,null,2)); return; }
+  loadTasks();
+}
+
+loadTasks();
+</script>
+</body>
+</html>
